@@ -1,6 +1,6 @@
 import json
 import struct
-from constants import MAX_PACKET_SIZE
+from .constants import MAX_PACKET_SIZE
 
 
 class MessageProtocol:
@@ -8,6 +8,7 @@ class MessageProtocol:
     def encode_message(msg_type, data, target_user=None):
         """Encode message with header and payload"""
         message = {"type": msg_type, "data": data, "target": target_user}
+        print(message)
         payload = json.dumps(message).encode("utf-8")
         header = struct.pack("!I", len(payload))  # 4-byte length header
         return header + payload

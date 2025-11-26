@@ -1,6 +1,8 @@
+import sys
 import socket
 import threading
 import time
+from getpass import getpass
 from ..shared.protocol import MessageProtocol
 from ..shared.constants import (
     HEARTBEAT_INTERVAL,
@@ -25,7 +27,7 @@ class SecureCommClient:
         self.connected = False
         self.heartbeat_thread = None
 
-    def connect(self, host="127.0.0.1", port=8080, username=None, password=None):
+    def connect(self, host="127.0.0.1", port=8080, username=None, password=None, new=False):
         """Connect to server"""
         try:
             self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -45,7 +47,7 @@ class SecureCommClient:
             self.crypto.decrypt_session_key(encrypted_session_key)
 
             # Authenticate
-            auth_data = {"username": username, "password": password}
+            auth_data = {"username": username, "password": password, "is_new_user": new}
             auth_msg = MessageProtocol.encode_message(MSG_AUTH, auth_data)
             self.socket.send(auth_msg)
 
@@ -172,16 +174,21 @@ class SecureCommClient:
             self.socket.close()
 
 
-def main():
+def main(new: bool = False):
     client = SecureCommClient()
 
     print("=== Secure Communication Client ===")
     host = input("Server host [127.0.0.1]: ") or "127.0.0.1"
     port = int(input("Server port [8080]: ") or 8080)
     username = input("Username: ")
-    password = input("Password: ")
+    password = getpass("Password: ")
+    if new:
+        password2 = getpass("ConfirmPassword: ")
 
-    if not client.connect(host, port, username, password):
+        if password2 != password:
+            sys.exit("Password mismatch.")
+
+    if not client.connect(host, port, username, password, new=new):
         return
 
     print("\nCommands:")

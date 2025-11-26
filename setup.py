@@ -7,7 +7,7 @@ EXCLUDE_FROM_PACKAGES = ["build", "dist", "test", "src", "*~", "*.db"]
 
 
 setup(
-    name="scomm",
+    name="scomms",
     author="wambua",
     author_email="swskye17@gmail.com",
     version=open(os.path.abspath("version.txt")).read(),
@@ -19,8 +19,8 @@ setup(
 
     entry_points={
         "console_scripts": [
-            "scomm=comms:main",
-            "comm=comms:main",
+            "scomms=comms:main",
+            "com=comms:main",
         ],
     },
 
@@ -41,7 +41,7 @@ setup(
     zip_safe=False,
     license="GNU v3",
     keywords=[
-            ...
+            "secure-communication", "shell-communication", "click", "cli", "cryptography", "cryptodome"
     ],
     classifiers=[
         "Environment :: Console",

@@ -1,3 +1,4 @@
+import sys
 import socket
 import threading
 import time
@@ -23,6 +24,7 @@ class SecureCommServer:
         self.host = host
         self.port = port
         self.user_manager = UserManager()
+        self.user_manager.init_db()
         self.session_manager = SessionManager()
         self.server_crypto = EnhancedCrypto()
         self.running = False
@@ -90,6 +92,11 @@ class SecureCommServer:
 
             username = auth_msg["data"]["username"]
             password = auth_msg["data"]["password"]
+            new = auth_msg["data"]["is_new_user"]
+
+            if new:
+                print("Registering new user")
+                self.register(username, password, client_pubkey)
 
             if not self.user_manager.authenticate_user(username, password):
                 error_msg = MessageProtocol.encode_message(
@@ -124,6 +131,16 @@ class SecureCommServer:
                 self.session_manager.remove_session(username)
                 print(f"[-] {username} disconnected")
             conn.close()
+
+    def register(self, username, password, pk):
+        try:
+            if self.user_manager.user_exists(username):
+                sys.exit("Username is already take")
+
+            self.user_manager.register_user(username, password, pk)
+
+        except Exception as e:
+            print(f"[-] Error registering {username}: {e}")
 
     def process_message(self, username, message, conn, crypto):
         """Process incoming messages"""

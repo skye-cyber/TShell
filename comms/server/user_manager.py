@@ -26,12 +26,12 @@ class UserManager:
             conn.commit()
             conn.close()
 
-    def register_user(self, username, password, public_key=None):
+    def register_user(self, username, password, public_key=None) -> bool:
         """Register new user"""
         with self.lock:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
-
+            print("Checking ...")
             # Check if user exists
             cursor.execute("SELECT username FROM users WHERE username = ?", (username,))
             if cursor.fetchone():
@@ -72,3 +72,15 @@ class UserManager:
             ).hex()
 
             return secrets.compare_digest(stored_hash, computed_hash)
+
+    def user_exists(self, username):
+        with self.lock:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT username FROM users WHERE username = ?", (username,)
+            )
+            result = cursor.fetchone()
+            conn.close()
+
+            return bool(result)

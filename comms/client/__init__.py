@@ -1,6 +1,6 @@
-from .client.client import SecureCommClient
-from .client.crypto_utils import EnhancedCrypto
-from .client.file_handler import FileHandler
+from .client import SecureCommClient
+from .crypto_utils import EnhancedCrypto
+from .file_handler import FileHandler
 
 
 _version__ = "0.1.0"
