@@ -1,0 +1,22 @@
+# Protocol constants
+HEADER_SIZE = 10
+MAX_PACKET_SIZE = 4096
+HEARTBEAT_INTERVAL = 10
+HEARTBEAT_TIMEOUT = 30
+
+# Message types
+MSG_TEXT = 1
+MSG_FILE = 2
+MSG_HEARTBEAT = 3
+MSG_AUTH = 4
+MSG_COMMAND = 5
+MSG_PRIVATE = 6
+MSG_ERROR = 7
+
+# Commands
+CMD_LIST_USERS = "/list"
+CMD_PRIVATE = "/msg"
+CMD_FILE = "/file"
+CMD_BROADCAST = "/broadcast"
+CMD_EXIT = "/exit"
+CMD_HELP = "/help"
