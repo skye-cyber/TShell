@@ -19,8 +19,8 @@ setup(
 
     entry_points={
         "console_scripts": [
-            "scomms=comms:main",
-            "com=comms:main",
+            "tshell=shell:main",
+            "tcom=shell:main",
         ],
     },
 
