@@ -92,6 +92,9 @@ class EnhancedCrypto:
         tag = encrypted_data[-48:-32]
         received_mac = encrypted_data[-32:]
 
+        if not self.hmac_key:
+            raise ValueError("Missing key")
+
         # Verify HMAC
         h = hmac.HMAC(self.hmac_key, hashes.SHA256())
         h.update(iv + ciphertext + tag)

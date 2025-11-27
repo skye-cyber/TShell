@@ -47,14 +47,23 @@ class SecureCommClient:
             self.crypto.decrypt_session_key(encrypted_session_key)
 
             # Authenticate
-            auth_data = {"username": username, "password": password, "is_new_user": new}
-            auth_msg = MessageProtocol.encode_message(MSG_AUTH, auth_data)
+            auth_data = {
+                "username": MessageProtocol.__byte_2_b64__(self.crypto.encrypt_message(username)),
+                "password": MessageProtocol.__byte_2_b64__(self.crypto.encrypt_message(password)),
+                "is_new_user": new
+            }
+
+            auth_msg = MessageProtocol.encode_message(
+                MSG_AUTH,
+                auth_data
+            )
+
             self.socket.send(auth_msg)
 
             # Wait for authentication response
             response = MessageProtocol.decode_message(self.socket)
             if not response or response["type"] == MSG_ERROR:
-                print(f"Authentication failed: {MSG_ERROR}")
+                print(f"E: {self.crypto.decrypt_message(response['data'])}")
                 return False
 
             self.username = username
@@ -136,7 +145,6 @@ class SecureCommClient:
 
         try:
             encrypted = self.crypto.encrypt_message(message)
-            print(encrypted)
             msg = MessageProtocol.encode_message(MSG_TEXT, encrypted)
             self.socket.send(msg)
         except Exception as e:
@@ -163,7 +171,8 @@ class SecureCommClient:
             return
 
         try:
-            msg = MessageProtocol.encode_message(MSG_COMMAND, command)
+            encrypted = MessageProtocol.__byte_2_b64__(self.crypto.encrypt_message(command))
+            msg = MessageProtocol.encode_message(MSG_COMMAND, encrypted)
             self.socket.send(msg)
         except Exception as e:
             print(f"Error sending command: {e}")
@@ -180,7 +189,12 @@ def main(new: bool = False):
 
     print("=== Secure Communication Client ===")
     host = input("Server host [127.0.0.1]: ") or "127.0.0.1"
-    port = int(input("Server port [8080]: ") or 8080)
+    try:
+        port = int(input("Server port [8080]: ") or 8080)
+    except ValueError:
+        print("Port must be integer")
+        sys.exit()
+
     username = input("Username: ")
     password = getpass("Password: ")
     if new:

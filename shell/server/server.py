@@ -1,6 +1,7 @@
 import sys
 import socket
 import threading
+import base64
 import time
 from ..shared.protocol import MessageProtocol
 from ..shared.constants import (
@@ -28,6 +29,7 @@ class SecureCommServer:
         self.session_manager = SessionManager()
         self.server_crypto = EnhancedCrypto()
         self.running = False
+        self.msprotocol = MessageProtocol()
 
         # Generate server keypair
         self.server_crypto.generate_keypair()
@@ -93,20 +95,28 @@ class SecureCommServer:
             if not auth_msg or auth_msg["type"] != MSG_AUTH:
                 raise Exception("Authentication required")
 
-            username = auth_msg["data"]["username"]
-            password = auth_msg["data"]["password"]
+            username = client_crypto.decrypt_message(MessageProtocol.__b64_2_bytes__(auth_msg["data"]["username"]))
+            password = client_crypto.decrypt_message(MessageProtocol.__b64_2_bytes__(auth_msg["data"]["password"]))
+
             new = auth_msg["data"]["is_new_user"]
+
+            print(username, password)
 
             if new:
                 print("Registering new user")
                 self.register(username, password, client_pubkey)
 
             if not self.user_manager.user_exists(username):
-                error_msg = MessageProtocol.encode_message(MSG_ERROR, "Invalid username.")
-
-            if not self.user_manager.authenticate_user(username, password):
                 error_msg = MessageProtocol.encode_message(
-                    MSG_ERROR, "Authentication failed"
+                    MSG_ERROR, MessageProtocol.__byte_2_b64__(client_crypto.encrypt_message("Invalid username."))
+                )
+                conn.send(error_msg)
+                return
+
+            elif not self.user_manager.authenticate_user(username, password):
+                error_msg = MessageProtocol.encode_message(
+                    MSG_ERROR,
+                    MessageProtocol.__byte_2_b64__(client_crypto.encrypt_message("Authentication failed"))
                 )
                 conn.send(error_msg)
                 return
@@ -116,7 +126,8 @@ class SecureCommServer:
 
             # Send success message
             success_msg = MessageProtocol.encode_message(
-                MSG_AUTH, "Authentication successful"
+                MSG_AUTH,
+                MessageProtocol.__byte_2_b64__(client_crypto.encrypt_message("Authentication successful"))
             )
             conn.send(success_msg)
 
@@ -131,6 +142,7 @@ class SecureCommServer:
                 self.process_message(username, message, conn, client_crypto)
 
         except Exception as e:
+            raise
             print(f"[-] Error with {addr}: {e}")
         finally:
             if username:
@@ -204,6 +216,8 @@ class SecureCommServer:
 
     def handle_command(self, username, command, conn, crypto):
         """Handle client commands"""
+        command = crypto.decrypt_message(MessageProtocol.__b64_2_bytes__(command))
+
         if command == CMD_LIST_USERS:
             online_users = self.session_manager.get_online_users()
             user_list = ", ".join(online_users)
